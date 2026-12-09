@@ -1,4 +1,4 @@
-from .models import SpacecraftData
+from ..models import SpacecraftData
 from .allocation import AllocationMatrix
 from mathutils import Vector
 from math import isfinite
@@ -24,6 +24,8 @@ def solve_allocation(
     smoothness: float = 0.1,
     max_iterations: int = 2000,
     tolerance: float = 1e-7,
+    idle_force_threshold: float = 0.5,
+    idle_torque_threshold: float = 0.5,
 ) -> AllocationResult:
   """
   find bounded thruster activations that approximate desired wrench
@@ -57,10 +59,23 @@ def solve_allocation(
     raise ValueError("Allocation matrix contains non-finite values")
 
   if count == 0:
+    # if requested wrench is effectively zero, shut down thrusters rather than retain previous activations
+    force_magnitude = sum(
+      v * v for v in desired_wrench[:3]
+    ) ** 0.5
+
+    torque_magnitude = sum(
+      v * v for v in desired_wrench[3:]
+    ) ** 0.5
+
+    if (
+      force_magnitude <= idle_force_threshold
+      and torque_magnitude <= idle_torque_threshold
+    ):
       return AllocationResult(
-        activations={},
+        activations={tid: 0.0 for tid in ids},
         achieved_wrench=(0.0,) * 6,
-        residual=tuple(-v for v in desired_wrench),
+        residual=tuple(desired_wrench),
         iterations=0,
         converged=True
       )

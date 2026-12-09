@@ -1,7 +1,7 @@
 import bpy
 
 from typing import Literal
-from . import thrusters
+from . import spacecraft_operators
 
 from bpy.types import Context
 
@@ -100,8 +100,18 @@ class VIEW3D_PT_rcs_panel(bpy.types.Panel):
     layout.separator()
 
     layout.operator(
-      thrusters.RCS_OT_check_ship.bl_idname,
-      text="check ship"
+      spacecraft_operators.RCS_OT_check_craft.bl_idname,
+      text="check craft"
+    )
+
+    layout.operator(
+      spacecraft_operators.RCS_OT_bake_craft.bl_idname,
+      text="bake craft",
+    )
+
+    layout.operator(
+      spacecraft_operators.RCS_OT_toggle_visualization.bl_idname,
+      text="toggle visualization"
     )
 
 

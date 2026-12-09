@@ -1,9 +1,9 @@
 from dataclasses import dataclass
-from mathutils import Vector
+from mathutils import Vector, Quaternion
 from typing import cast
 
-from .models import SpacecraftData
-from .sampling import MotionSample
+from ..models import SpacecraftData
+from ..sampling import MotionSample
 
 @dataclass(frozen=True)
 class DynamicsResult:
@@ -15,10 +15,12 @@ class DynamicsResult:
 def calculate_required_wrench(
     spacecraft: SpacecraftData,
     motion: MotionSample,
+    external_force: tuple = (0.0, 0.0, 0.0),
 ) -> DynamicsResult:
   """
   calculate force and torque require to reproduce sampled animation 
   quantities in spacecraft's local coords
+  external force is extra force applied to body (eg. gravity)
   """
 
   mass = spacecraft.mass_kg
@@ -37,7 +39,11 @@ def calculate_required_wrench(
       inertia_z * vector.z
     ))
 
-  force = mass * acceleration
+  orientation = Quaternion(motion.orientation_world)
+  external_force_local = orientation.conjugated() @ Vector(external_force)
+  
+
+  force = mass * (acceleration - external_force_local)
 
   angular_momentum = apply_inertia(angular_velocity)
   torque = (

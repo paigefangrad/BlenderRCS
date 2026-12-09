@@ -13,7 +13,8 @@ from . import utils
 from . import thrusters
 from . import add_menu
 from . import ui
-from . import allocation
+from . import spacecraft_operators
+from .solver import allocation
 
 _MODULES = (
   properties,
@@ -21,6 +22,7 @@ _MODULES = (
   thrusters,
   add_menu,
   ui,
+  spacecraft_operators,
   allocation,
 )
 

@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from mathutils import Vector
-from .models import SpacecraftData
+from ..models import SpacecraftData
 
 @dataclass(frozen=True)
 class AllocationMatrix:

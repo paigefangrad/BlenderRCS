@@ -12,6 +12,7 @@ class MotionSample:
   linear_acceleration: tuple[float, float, float]
   angular_velocity: tuple[float, float, float]
   angular_acceleration: tuple[float, float, float]
+  orientation_world: tuple[float, float, float, float]
 
 
 def set_scene_time(scene: Scene, frame: float) -> None:
@@ -118,6 +119,7 @@ def sample_motion(
     linear_acceleration_local = inverse_rotation @ linear_acceleration_world
     angular_velocity_local = inverse_rotation @ angular_velocity_world_center
     angular_acceleration_local = inverse_rotation @ angular_acceleration_world
+    orientation_world = (q_center.w, q_center.x, q_center.y, q_center.z)
 
     return MotionSample(
       frame=frame,
@@ -125,6 +127,7 @@ def sample_motion(
       linear_acceleration=(linear_acceleration_local.x, linear_acceleration_local.y, linear_acceleration_local.z),
       angular_velocity=(angular_velocity_local.x, angular_velocity_local.y, angular_velocity_local.z),
       angular_acceleration=(angular_acceleration_local.x, angular_acceleration_local.y, angular_acceleration_local.z),
+      orientation_world=orientation_world
     )
   finally:
     # return to original frame

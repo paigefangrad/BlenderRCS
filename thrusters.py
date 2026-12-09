@@ -3,68 +3,12 @@ import uuid
 
 from typing import Literal
 from mathutils import Vector
-from .models import ThrusterData, CenterOfMassData, SpacecraftData
-from .allocation import build_allocation_matrix
-from .solver import solve_allocation
-from .sampling import sample_motion
-from .dynamics import calculate_required_wrench
-
 from bpy.types import Context, Operator, Object
-
-class RCS_OT_check_ship(Operator):
-  bl_idname="rcs.check_ship"
-  bl_label="rcs.check_ship"
-  bl_options={'INTERNAL', 'UNDO'}
-
-  def execute(self, context: Context) -> set[Literal['RUNNING_MODAL'] | Literal['CANCELLED'] | Literal['FINISHED'] | Literal['PASS_THROUGH'] | Literal['INTERFACE']]:
-    if context.object is None:
-      self.report(
-        {"ERROR"},
-        message="no ship selected"
-      )
-      return {'CANCELLED'}
-
-    try:
-      config = collect_spacecraft(context.object)
-      allocation = build_allocation_matrix(config)
-
-    except SpacecraftConfigurationError as error:
-      self.report({'ERROR'}, str(error))
-      return {'CANCELLED'}
-
-    sample = sample_motion(
-      context.object,
-      context.scene,
-      context.scene.frame_current,
-      config.center_of_mass.position,
-    )
-
-    # print("\n========== MOTION SAMPLE ==========")
-    # print(f"Frame: {sample.frame}")
-    # print(f"CoM world: {sample.center_of_mass_world}")
-    # print(f"Linear acceleration: {sample.linear_acceleration}")
-    # print(f"Angular velocity: {sample.angular_velocity}")
-    # print(f"Angular acceleration: {sample.angular_acceleration}")
-    # print("===================================\n")
-
-    dynamics = calculate_required_wrench(config, sample)
-
-    print("\n========== REQUIRED WRENCH ==========")
-    print(f"Required force:  {dynamics.required_force}")
-    print(f"Required torque: {dynamics.required_torque}")
-    print(f"Desired wrench:  {dynamics.desired_wrench}")
-    print("=====================================\n")
-
-    return {'FINISHED'}
-
-
-
-    self.report(
-      {'INFO'},
-      message=f"check ship done"
-    )
-
-    return {'FINISHED'}
+from .models import ThrusterData, CenterOfMassData, SpacecraftData
+from .solver.allocation import build_allocation_matrix
+from .baking import bake_animation
+from .visualization import toggle_thruster_visualization
+from .utils import get_decendants, get_parents
 
 
 def collect_spacecraft(spacecraft: Object) -> SpacecraftData:
@@ -79,12 +23,19 @@ def collect_spacecraft(spacecraft: Object) -> SpacecraftData:
 
   if not spacecraft_id:
     errors.append("Spacecraft missing ID")
-
   if not mass_kg:
     errors.append("Spacecraft missing mass")
 
   thrusters = {}
   center_of_mass = None
+
+  # check if we are the child of a spacecraft
+  for obj in get_parents(spacecraft):
+    if obj.spacecraft.is_spacecraft:
+      errors.append("Spacecraft is inside another spacecraft")
+
+  has_extra_com = False
+  has_other_spacecraft = False
 
   try:
     for obj in get_decendants(spacecraft):
@@ -102,7 +53,7 @@ def collect_spacecraft(spacecraft: Object) -> SpacecraftData:
           props.stable_id = str(uuid.uuid4())
           thruster_id = props.stable_id
 
-        position, exhaust_direction = get_local_transform(spacecraft, obj)
+        position, exhaust_direction = get_relative_transform(spacecraft, obj)
 
         if props.thrust_newtons <= 0:
           errors.append(f"thruster '{obj.name}' has no positive thrust value")
@@ -118,16 +69,23 @@ def collect_spacecraft(spacecraft: Object) -> SpacecraftData:
 
       # discover center of mass
       elif obj.com.is_com:
-        if center_of_mass is not None:
-          errors.append("Spaceship contains multiples centers of mass")
+        if center_of_mass is not None and not has_extra_com:
+          errors.append("More than one center of mass")
+          has_extra_com = True
           continue
 
         com_id = obj.com.stable_id
-        position, _exhaust_direction = get_local_transform(spacecraft, obj)
+        position, _exhaust_direction = get_relative_transform(spacecraft, obj)
         center_of_mass = CenterOfMassData(
           id=com_id,
           position=(position.x, position.y, position.z)
         )
+
+      #discover other spacecraft
+      elif obj.spacecraft.is_spacecraft and not has_other_spacecraft:
+        errors.append("Contains another spacecraft")
+        has_other_spacecraft = True
+
   except Exception as exc:
     import traceback
 
@@ -146,8 +104,7 @@ def collect_spacecraft(spacecraft: Object) -> SpacecraftData:
 
   if errors:
     raise SpacecraftConfigurationError(
-      "Invalid spacecraft configuration: \n- "
-      + "\n- ".join(errors)
+      " - ".join(errors)
     )
 
   data = SpacecraftData(
@@ -165,35 +122,37 @@ def collect_spacecraft(spacecraft: Object) -> SpacecraftData:
   return data
 
 
-
-def get_decendants(root: Object):
-  for child in root.children:
-    if child.spacecraft.is_spacecraft:
-      continue
-
-    yield child
-
-    yield from get_decendants(child)
-
-
-def get_local_transform(spacecraft: Object, obj: Object) -> tuple[Vector, Vector]:
+def get_relative_transform(spacecraft: Object, obj: Object) -> tuple[Vector, Vector]:
 
   relative_matrix = spacecraft.matrix_world.inverted() @ obj.matrix_world
 
   position, rotation, _scale = relative_matrix.decompose()
   # exhaust_direction = (rotation @ Vector((0.0, 0.0, -1.0))).normalized()
-  exhaust_direction = rotation @ Vector((0.0, 0.0, -1.0))
+  exhaust_direction = rotation @ Vector((0.0, 0.0, 1.0))
   exhaust_direction = exhaust_direction.normalized()
 
   return position, exhaust_direction
 
+# def get_relative_transform(spacecraft, obj):
+  depsgraph = bpy.context.evaluated_depsgraph_get()
+
+  spacecraft_eval = spacecraft.evaluated_get(depsgraph)
+  obj_eval = obj.evaluated_get(depsgraph)
+
+  relative_matrix = (
+    spacecraft_eval.matrix_world.inverted_safe()
+    @ obj_eval.matrix_world
+  )
+
+  position, rotation, _scale = relative_matrix.decompose()
+
+  return position, rotation
 
 class SpacecraftConfigurationError(Exception):
-  """Raised when a spacecraft hierarchy is invalid."""
+  """Raised when a spacecraft hierarchy or settings are invalid."""
 
 
 _CLASSES = (
-  RCS_OT_check_ship,
 )
 
 def register():

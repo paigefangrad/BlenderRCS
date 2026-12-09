@@ -1,6 +1,6 @@
 import bpy
 
-from bpy.types import Context
+from bpy.types import Context, Object
 from typing import Literal
 
 
@@ -15,6 +15,22 @@ class SelectParent(bpy.types.Operator):
       return {'FINISHED'}
     else:
       return {'CANCELLED'}
+
+
+def get_decendants(obj: Object):
+  for child in obj.children:
+
+    yield child
+
+    yield from get_decendants(child)
+
+
+def get_parents(obj: Object):
+  if obj.parent:
+
+    yield obj.parent
+
+    yield from get_parents(obj.parent)
 
 
 _CLASSES = (

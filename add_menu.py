@@ -64,9 +64,6 @@ class OBJECT_OT_add_spacecraft(bpy.types.Operator):
     spacecraft.empty_display_type = 'PLAIN_AXES'
     spacecraft.empty_display_size = 0.75
     spacecraft.show_in_front = True
-    # thruster.color = (0.015, 0.75, 1.0, 1.0)
-
-    # spacecraft.matrix_parent_inverse = Matrix.Identity(4)
 
     spacecraft.location = cursor_world
     spacecraft.rotation_euler = (0.0, 0.0, 0.0)
@@ -75,7 +72,7 @@ class OBJECT_OT_add_spacecraft(bpy.types.Operator):
     props = cast(properties.SpacecraftProperties, spacecraft.spacecraft)  # type: ignore[attr-defined]
 
     props.is_spacecraft = True
-    props.mass_kg = 100.0
+    props.mass_kg = 500.0
     props.inertia_x = 1000.0
     props.inertia_y = 1000.0
     props.inertia_z = 1000.0
@@ -84,7 +81,7 @@ class OBJECT_OT_add_spacecraft(bpy.types.Operator):
     bpy.ops.object.select_all(action='DESELECT')
 
     spacecraft.select_set(True)
-    context.view_layer.objects.active = spacecraft
+    # context.view_layer.objects.active = spacecraft
 
     self.report(
       {'INFO'},
@@ -93,8 +90,6 @@ class OBJECT_OT_add_spacecraft(bpy.types.Operator):
 
     return {'FINISHED'}
 
-
- 
 
 # create thruster
 class OBJECT_OT_add_rcs_thruster(bpy.types.Operator):
@@ -109,6 +104,7 @@ class OBJECT_OT_add_rcs_thruster(bpy.types.Operator):
     return (
       spacecraft is not None
       and not spacecraft.rcs_thruster.is_thruster
+      and not spacecraft.com.is_com
     )
 
 
@@ -141,7 +137,7 @@ class OBJECT_OT_add_rcs_thruster(bpy.types.Operator):
     thruster.empty_display_type = 'SINGLE_ARROW'
     thruster.empty_display_size = 0.75
     thruster.show_in_front = True
-    # thruster.color = (0.015, 0.75, 1.0, 1.0)
+    
 
     thruster.parent = spacecraft
     thruster.matrix_parent_inverse = Matrix.Identity(4)
