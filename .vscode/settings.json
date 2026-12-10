@@ -1,8 +1,10 @@
 {
+	"editor.tabSize": 4,
   "python.analysis.diagnosticSeverityOverrides": {
     "reportInvalidTypeForm": "none"
   },
   "blender.addon.reloadOnSave": true,
   "files.autoSave": "afterDelay",
   "files.autoSaveDelay": 1000,
+  "python.analysis.autoImportCompletions": true,
 }
