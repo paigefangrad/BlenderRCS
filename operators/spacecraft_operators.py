@@ -3,6 +3,7 @@ from bpy.types import Operator, Object, Context
 
 from typing import Literal
 from ..core.keyframing import keyframe_bake, remove_old_keyframes
+from ..core.baking import BakeError
 from ..core.utils import get_decendants, get_thruster_objs
 from ..core import thrusters, baking, visualization
 
@@ -36,16 +37,22 @@ class RCS_OT_bake_craft(Operator):
         allocation_data = allocation.build_allocation_matrix(spacecraft_data)
 
         external_force = context.scene.gravity if spacecraft_object.rcs_spacecraft.use_scene_gravity else (0.0, 0.0, 0.0)
-
-        bake = baking.bake_animation(
-            scene=context.scene,
-            spacecraft_object=spacecraft_object,
-            spacecraft_data=spacecraft_data,
-            allocation_matrix=allocation_data,
-            external_force=external_force,
-            start_frame=spacecraft_object.rcs_spacecraft.bake_frame_start,
-            end_frame=spacecraft_object.rcs_spacecraft.bake_frame_end,
-        )
+        try:
+            bake = baking.bake_animation(
+                scene=context.scene,
+                spacecraft_object=spacecraft_object,
+                spacecraft_data=spacecraft_data,
+                allocation_matrix=allocation_data,
+                external_force=external_force,
+                start_frame=spacecraft_object.rcs_spacecraft.bake_frame_start,
+                end_frame=spacecraft_object.rcs_spacecraft.bake_frame_end,
+            )
+        except BakeError as err:
+            self.report(
+                {'ERROR'},
+                message=f"{err}: {err.__cause__}",
+            )
+            return {'CANCELLED'}
 
         keyframe_bake(bake, get_thruster_objs(spacecraft_object))
 

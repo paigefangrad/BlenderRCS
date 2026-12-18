@@ -3,8 +3,9 @@ from math import ceil, isfinite
 from bpy.types import Object, Scene
 
 from ..data.models import SpacecraftData
-from ..solver.allocation import AllocationMatrix
+from ..solver.allocation import AllocationMatrix, build_allocation_matrix
 from ..solver.pipeline import PipelineSample, evaluate_sample
+from .thrusters import SpacecraftConfigurationError, collect_spacecraft
 
 
 @dataclass(frozen=True)
@@ -76,12 +77,23 @@ def bake_animation(
     samples = []
     previous_activations = {}
 
+    allocation = allocation_matrix
+    craft_data = spacecraft_data 
+
     for frame in frames:
+        if spacecraft_object.rcs_spacecraft.rebuild_spacecraft_each_frame:
+            try:
+                craft_data: SpacecraftData = collect_spacecraft(spacecraft_object, frame)
+                allocation = build_allocation_matrix(craft_data)
+
+            except SpacecraftConfigurationError as err:
+                raise BakeError(frame) from err
+
         result = evaluate_sample(
             spacecraft=spacecraft_object,
             scene=scene,
-            spacecraft_data=spacecraft_data,
-            allocation_matrix=allocation_matrix,
+            spacecraft_data=craft_data,
+            allocation_matrix=allocation,
             external_force=external_force,
             frame=frame,
             previous_activations=previous_activations,
@@ -98,3 +110,10 @@ def bake_animation(
         sample_interval=actual_interval,
         samples=tuple(samples),
     )
+
+class BakeError(Exception):
+    """Raised when something goes wrong during baking"""
+
+    def __init__(self, frame: float) -> None:
+        super().__init__(f"Bake failed on frame {frame}")
+        self.frame = frame

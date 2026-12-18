@@ -1,12 +1,14 @@
-from bisect import bisect_right
-
+from __future__ import annotations
 import bpy
 
+from bisect import bisect_right
 from bpy.types import Context, Object
-from typing import Generator, Literal
+from typing import Generator, Literal, TYPE_CHECKING
 
-from .baking import AnimationBake
-from ..solver.pipeline import PipelineSample
+
+if TYPE_CHECKING:
+    from .baking import AnimationBake
+    from ..solver.pipeline import PipelineSample
 
 
 class SelectSpacecraft(bpy.types.Operator):
@@ -78,6 +80,13 @@ def get_activation_at_frame(thruster_id: str, frame: float, bake: AnimationBake)
     b = current_sample.allocation.activations.get(thruster_id, 0.0)
 
     return a + (b - a) * factor
+
+
+def set_scene_time(scene: bpy.types.Scene, frame: float) -> None:
+    """set blender's frame, including fractional"""
+    whole_frame = int(frame // 1)
+    subframe = frame - whole_frame
+    scene.frame_set(frame=whole_frame, subframe=subframe)
 
 
 _CLASSES = (

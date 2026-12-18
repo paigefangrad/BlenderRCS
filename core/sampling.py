@@ -2,6 +2,7 @@ import bpy
 
 from bpy.types import Scene, Object
 from mathutils import Vector, Quaternion
+from ..core.utils import set_scene_time
 from dataclasses import dataclass
 
 
@@ -13,13 +14,6 @@ class MotionSample:
     angular_velocity: tuple[float, float, float]
     angular_acceleration: tuple[float, float, float]
     orientation_world: tuple[float, float, float, float]
-
-
-def set_scene_time(scene: Scene, frame: float) -> None:
-    """set blender's frame, including fractional"""
-    whole_frame = int(frame // 1)
-    subframe = frame - whole_frame
-    scene.frame_set(whole_frame, subframe=subframe)
 
 
 def sample_pose(spacecraft: Object, scene: Scene, frame: float, com_local) -> tuple[Vector, Quaternion]:

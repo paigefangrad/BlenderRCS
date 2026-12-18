@@ -130,6 +130,8 @@ class VIEW3D_PT_bake_panel(Panel, RCSPanel):
 
             settings_panel.prop(props, "use_scene_gravity")
             settings_panel.prop(props, "keyframe_thruster_children")
+            settings_panel.prop(props, "rebuild_spacecraft_each_frame")
+
             row = settings_panel.row(align=True)
             row.operator(spacecraft_operators.RCS_OT_set_thruster_strength.bl_idname, text="Set Thrusters")
             row.prop(settings, "thrust_set_field", text="")

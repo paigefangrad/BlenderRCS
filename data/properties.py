@@ -42,7 +42,6 @@ class RCSSpacecraftProperties(bpy.types.PropertyGroup):
         step=1000,
     )
 
-
     inertia_y: FloatProperty(
         name="Inertia Y",
         description="Moment of inertia around the spacecraft's local Y axis (kg·m²)",
@@ -89,6 +88,12 @@ class RCSSpacecraftProperties(bpy.types.PropertyGroup):
         min=0.0,
         step=50,
         precision=0,
+    )
+
+    rebuild_spacecraft_each_frame: BoolProperty(
+        name="Rebuild Spacecraft Each Frame",
+        description="Rebuilds spacecraft data every frame instead of once. More expensive, but allows for keyframed spacecraft properties or thrusters that move and rotate.",
+        default=False,
     )
 
 
