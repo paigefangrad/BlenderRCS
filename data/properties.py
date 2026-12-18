@@ -139,10 +139,22 @@ class RCSCOMProperties(bpy.types.PropertyGroup):
     )
 
 
+class RCSSettings(bpy.types.PropertyGroup):
+    thrust_set_field: FloatProperty(
+        name="Thrust Newtons",
+        description="Thrust value to be assigned to all thrusters",
+        default=300.0,
+        min=0.0,
+        soft_max=100000.0,
+        precision=2,
+    )
+
+
 _CLASSES = (
     RCSThrusterProperties,
     RCSSpacecraftProperties,
     RCSCOMProperties,
+    RCSSettings,
 )
 
 
@@ -159,12 +171,16 @@ def register():
     bpy.types.Object.rcs_com = PointerProperty(
         type=RCSCOMProperties
     )
+    bpy.types.Scene.rcs_settings = PointerProperty(
+        type=RCSSettings
+    )
 
 
 def unregister():
     del bpy.types.Object.rcs_thruster  # type: ignore[attr-defined]
     del bpy.types.Object.rcs_spacecraft  # type: ignore[attr-defined]
     del bpy.types.Object.rcs_com  # type: ignore[attr-defined]
+    del bpy.types.Scene.rcs_settings # type: ignore[attr-defined]
 
     for cls in reversed(_CLASSES):
         bpy.utils.unregister_class(cls)

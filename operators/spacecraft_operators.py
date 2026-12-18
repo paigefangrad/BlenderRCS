@@ -2,8 +2,8 @@ import bpy
 from bpy.types import Operator, Object, Context
 
 from typing import Literal
-from ..core.keyframing import keyframe_bake
-from ..core.utils import get_thruster_objs
+from ..core.keyframing import keyframe_bake, remove_old_keyframes
+from ..core.utils import get_decendants, get_thruster_objs
 from ..core import thrusters, baking, visualization
 
 from ..data.models import SpacecraftData
@@ -16,7 +16,7 @@ class RCS_OT_bake_craft(Operator):
     bl_idname = 'rcs.bake_craft'
     bl_label = 'rcs.bake_craft'
     bl_description = "bake out thruster firings for the current animation settings."
-    bl_options = {'INTERNAL', 'UNDO'}
+    bl_options = {'REGISTER', 'UNDO'}
 
     def execute(self, context: Context) -> set[Literal['RUNNING_MODAL'] | Literal['CANCELLED'] | Literal['FINISHED'] | Literal['PASS_THROUGH'] | Literal['INTERFACE']]:
         spacecraft_object = context.active_object
@@ -60,7 +60,6 @@ class RCS_OT_check_craft(Operator):
     bl_idname = "rcs.check_craft"
     bl_label = "rcs.check_craft"
     bl_description = "checks if the selected craft posesses all the components required for a bake."
-    bl_options = {'INTERNAL', 'UNDO'}
 
     def execute(self, context: Context) -> set[Literal['RUNNING_MODAL'] | Literal['CANCELLED'] | Literal['FINISHED'] | Literal['PASS_THROUGH'] | Literal['INTERFACE']]:
         if context.object is None:
@@ -118,10 +117,42 @@ class RCS_OT_toggle_visualization(bpy.types.Operator):
         return {'FINISHED'}
 
 
+class RCS_OT_set_thruster_strength(bpy.types.Operator):
+    bl_idname = "rcs.set_thruster_strength"
+    bl_label = "rcs.set_thruster_strength"
+    bl_description = "Sets the strength of all thrusters."
+    bl_options = {'REGISTER', 'UNDO'}
+
+    def execute(self, context: Context) -> set[Literal['RUNNING_MODAL'] | Literal['CANCELLED'] | Literal['FINISHED'] | Literal['PASS_THROUGH'] | Literal['INTERFACE']]:
+        spacecraft_object = context.active_object
+
+        settings = context.scene.rcs_settings
+
+        updated_thruster_count: int = 0
+       
+        for child in get_decendants(spacecraft_object):
+            if child.rcs_thruster and child.rcs_thruster.is_thruster:
+                child.rcs_thruster.thrust_newtons = settings.thrust_set_field
+                updated_thruster_count += 1
+
+        self.report(
+            {'INFO'},
+            message=f"Updated {updated_thruster_count} thrusters"
+        )
+
+        return {'FINISHED'}
+    
+    @classmethod
+    def poll(cls, context: Context) -> bool:
+        return context.active_object is not None and context.active_object.rcs_spacecraft.is_spacecraft
+
+
+
 _CLASSES = (
     RCS_OT_check_craft,
     RCS_OT_bake_craft,
     RCS_OT_toggle_visualization,
+    RCS_OT_set_thruster_strength,
 )
 
 

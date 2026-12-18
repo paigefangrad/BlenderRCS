@@ -126,8 +126,13 @@ class VIEW3D_PT_bake_panel(Panel, RCSPanel):
         settings_header.label(text="settings")
 
         if settings_panel is not None:
+            settings = context.scene.rcs_settings
+
             settings_panel.prop(props, "use_scene_gravity")
             settings_panel.prop(props, "keyframe_thruster_children")
+            row = settings_panel.row(align=True)
+            row.operator(spacecraft_operators.RCS_OT_set_thruster_strength.bl_idname, text="Set Thrusters")
+            row.prop(settings, "thrust_set_field", text="")
 
         col = layout.column()
         col.use_property_split = True
@@ -139,17 +144,17 @@ class VIEW3D_PT_bake_panel(Panel, RCSPanel):
 
         layout.operator(
             spacecraft_operators.RCS_OT_check_craft.bl_idname,
-            text="check craft"
+            text="Check Craft"
         )
 
         layout.operator(
             spacecraft_operators.RCS_OT_toggle_visualization.bl_idname,
-            text="toggle visualization"
+            text="Toggle Visualization"
         )
 
         layout.operator(
             spacecraft_operators.RCS_OT_bake_craft.bl_idname,
-            text="bake craft",
+            text="Bake Craft",
         )
 
 

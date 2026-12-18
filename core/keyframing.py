@@ -8,7 +8,7 @@ DATA_PATH = '["rcs_activation"]'
 def keyframe_bake(bake: AnimationBake, thrusters: dict[str, Object], keyframe_children: bool = False) -> None:
     """keyframe thrusters' rcs_activation property"""
 
-    _remove_old_keyframes(thrusters, keyframe_children)
+    remove_old_keyframes(thrusters, keyframe_children)
     _ensure_unique_animation_slot(thrusters)
 
     for sample in bake.samples:
@@ -34,7 +34,7 @@ def keyframe_bake(bake: AnimationBake, thrusters: dict[str, Object], keyframe_ch
                     )
 
 
-def _remove_old_keyframes(thrusters: dict[str, Object], keyframe_children: bool = False) -> None:
+def remove_old_keyframes(thrusters: dict[str, Object], keyframe_children: bool = False) -> None:
     for thruster in thrusters.values():
 
         _remove_anim_data(thruster)

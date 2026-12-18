@@ -6,6 +6,9 @@ __pycache__/
 #blender backups
 *.blend1
 
+#zips
+*.zip
+
 # C extensions
 *.so
 
