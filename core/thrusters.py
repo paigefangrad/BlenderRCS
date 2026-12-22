@@ -26,7 +26,6 @@ def collect_spacecraft(spacecraft: Object, frame: float = 0.0) -> SpacecraftData
 
     thrusters = {}
     center_of_mass = None
-    depsgraph = bpy.context.evaluated_depsgraph_get()
 
     # check if we are the child of a spacecraft
     for obj in get_parents(spacecraft):
@@ -44,9 +43,7 @@ def collect_spacecraft(spacecraft: Object, frame: float = 0.0) -> SpacecraftData
         set_scene_time(scene, frame)
         
         for obj in get_decendants(spacecraft):
-            obj = obj.evaluated_get(depsgraph)
             # discover thruster
-            # obj = obj.evaluated_get(depsgraph)
             if obj.rcs_thruster.is_thruster:
                 props = obj.rcs_thruster
                 thruster_id = props.stable_id
